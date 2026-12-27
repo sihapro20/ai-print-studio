@@ -54,11 +54,7 @@ function createDocumentItem({ name, dataUrl, width, height, source = 'scanner' }
   const item = {
     id: 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     name: name || `Scan_${window.DocumentStore.length + 1}`,
-    dataUrl,
-    width,
-    height,
-    source,
-    createdAt: Date.now()
+    dataUrl, width, height, source, createdAt: Date.now()
   };
   window.DocumentStore.push(item);
   return item;
@@ -138,14 +134,183 @@ function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 }
 
-function printDataUrl(dataUrl, pageSizeCss) {
-  document.getElementById('dynamicPrintStyle').textContent =
-    `@media print { @page { size: ${pageSizeCss}; margin: 0; } }`;
-  const img = document.getElementById('printOnlyImg');
-  img.onload = () => setTimeout(() => window.print(), 100);
-  img.src = '';
+/* ============================================================================
+   PRINT SETUP MODAL & MOBILE-SAFE PRINTING (ANDROID / iOS / PC)
+   ============================================================================ */
+const PAPER_SPECS = {
+  a4: { wMm: 210, hMm: 297, label: 'A4' },
+  '4r': { wMm: 100, hMm: 150, label: '4R (10×15 cm)' },
+  a5: { wMm: 148, hMm: 210, label: 'A5' },
+  letter: { wMm: 215.9, hMm: 279.4, label: 'Letter' }
+};
+
+const pmState = { img: null };
+
+function getPmPaperDimsMm() {
+  const paper = document.getElementById('pmPaperSize').value;
+  const orient = document.getElementById('pmOrientation').value;
+  const spec = PAPER_SPECS[paper] || PAPER_SPECS.a4;
+  return orient === 'landscape'
+    ? { wMm: spec.hMm, hMm: spec.wMm, label: spec.label }
+    : { wMm: spec.wMm, hMm: spec.hMm, label: spec.label };
+}
+
+function renderPrintComposedCanvas(targetCanvas, pxPerMm) {
+  const { wMm, hMm, label } = getPmPaperDimsMm();
+  const marginMm = parseFloat(document.getElementById('pmMargin').value) || 0;
+  const fitMode = document.getElementById('pmFitMode').value;
+  const isGray = document.getElementById('pmColorMode').value === 'gray';
+
+  const cw = Math.round(wMm * pxPerMm);
+  const ch = Math.round(hMm * pxPerMm);
+  targetCanvas.width = cw;
+  targetCanvas.height = ch;
+
+  const ctx = targetCanvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cw, ch);
+
+  if (pmState.img) {
+    const mPx = Math.round(marginMm * pxPerMm);
+    const boxW = Math.max(10, cw - mPx * 2);
+    const boxH = Math.max(10, ch - mPx * 2);
+    const iw = pmState.img.naturalWidth;
+    const ih = pmState.img.naturalHeight;
+
+    const scale = fitMode === 'cover'
+      ? Math.max(boxW / iw, boxH / ih)
+      : Math.min(boxW / iw, boxH / ih);
+
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const dx = mPx + (boxW - dw) / 2;
+    const dy = mPx + (boxH - dh) / 2;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(mPx, mPx, boxW, boxH);
+    ctx.clip();
+    if (isGray) ctx.filter = 'grayscale(1) contrast(1.08)';
+    ctx.drawImage(pmState.img, dx, dy, dw, dh);
+    ctx.restore();
+  }
+
+  return { wMm, hMm, label, marginMm };
+}
+
+function updatePrintModalPreview() {
+  const canvas = document.getElementById('pmPreviewCanvas');
+  const info = renderPrintComposedCanvas(canvas, 3.0); // crisp preview
+  const orientTxt = document.getElementById('pmOrientation').value === 'landscape' ? 'ផ្ដេក' : 'បញ្ឈរ';
+  document.getElementById('pmPreviewInfo').textContent =
+    `ក្រដាស: ${info.label} (${orientTxt}) | ${info.wMm} × ${info.hMm} mm | គែម: ${info.marginMm} mm`;
+}
+
+// Intercepts all Print calls from Tab 1, Tab 3, Tab 4 and opens Print Setup Modal
+function printDataUrl(dataUrl, pageSizeHint = 'A4 portrait') {
+  const hint = (pageSizeHint || '').toLowerCase();
+  const paperEl = document.getElementById('pmPaperSize');
+  const orientEl = document.getElementById('pmOrientation');
+  const marginEl = document.getElementById('pmMargin');
+
+  if (hint.includes('150mm') || hint.includes('100mm')) {
+    paperEl.value = '4r';
+    orientEl.value = hint.startsWith('150mm') ? 'landscape' : 'portrait';
+    marginEl.value = '0';
+  } else {
+    paperEl.value = 'a4';
+    orientEl.value = hint.includes('landscape') ? 'landscape' : 'portrait';
+    marginEl.value = '0';
+  }
+  document.getElementById('pmFitMode').value = 'contain';
+  document.getElementById('pmColorMode').value = 'color';
+
+  const img = new Image();
+  img.onload = () => {
+    pmState.img = img;
+    updatePrintModalPreview();
+    document.getElementById('printSetupModal').classList.add('show');
+  };
   img.src = dataUrl;
 }
+
+['pmPaperSize', 'pmOrientation', 'pmMargin', 'pmFitMode', 'pmColorMode'].forEach(id => {
+  document.getElementById(id).addEventListener('change', updatePrintModalPreview);
+});
+
+document.getElementById('btnClosePrintModal').addEventListener('click', () => {
+  document.getElementById('printSetupModal').classList.remove('show');
+});
+
+function buildPrintHighResCanvas() {
+  const c = document.createElement('canvas');
+  // 10 px/mm (~254 DPI) is fast for mobile RAM while super sharp for photo/doc print
+  const info = renderPrintComposedCanvas(c, 10);
+  return { canvas: c, info };
+}
+
+function buildPrintPdfDoc() {
+  if (!window.jspdf) {
+    alert('ប្រព័ន្ធ PDF កំពុងផ្ទុក សូមរង់ចាំ ២ វិនាទីរួចចុចម្តងទៀត!');
+    return null;
+  }
+  const { canvas, info } = buildPrintHighResCanvas();
+  const { jsPDF } = window.jspdf;
+  const orient = info.wMm > info.hMm ? 'landscape' : 'portrait';
+  const doc = new jsPDF({
+    orientation: orient,
+    unit: 'mm',
+    format: [info.wMm, info.hMm]
+  });
+  doc.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, info.wMm, info.hMm);
+  return { doc, info };
+}
+
+// 1. System Print (Fixed with img.decode() & mobile-safe physical mm sizing)
+document.getElementById('pmBtnSystemPrint').addEventListener('click', async () => {
+  const { canvas, info } = buildPrintHighResCanvas();
+  document.getElementById('dynamicPrintStyle').textContent =
+    `@media print { @page { size: ${info.wMm}mm ${info.hMm}mm; margin: 0; } }`;
+
+  const printImg = document.getElementById('printOnlyImg');
+  const jpgUrl = canvas.toDataURL('image/jpeg', 0.95);
+  printImg.src = jpgUrl;
+
+  try {
+    if (typeof printImg.decode === 'function') await printImg.decode();
+  } catch {}
+
+  document.getElementById('printSetupModal').classList.remove('show');
+  setTimeout(() => window.print(), 120);
+});
+
+// 2. Mobile AirPrint / Epson / Canon / HP Share-to-Printer via exact-size PDF
+document.getElementById('pmBtnShareMobile').addEventListener('click', async () => {
+  const built = buildPrintPdfDoc();
+  if (!built) return;
+  const pdfBlob = built.doc.output('blob');
+  const fileName = `print-${built.info.label.split(' ')[0].toLowerCase()}.pdf`;
+  const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Siha Print Pro' });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  // Fallback if browser doesn't support File Share: open PDF directly
+  const blobUrl = URL.createObjectURL(pdfBlob);
+  window.open(blobUrl, '_blank') || downloadBlob(pdfBlob, fileName);
+});
+
+// 3. Save PDF with chosen paper size
+document.getElementById('pmBtnSavePdf').addEventListener('click', () => {
+  const built = buildPrintPdfDoc();
+  if (!built) return;
+  built.doc.save(`siha-print-${built.info.wMm}x${built.info.hMm}mm.pdf`);
+});
 
 function getCanvasPointerPos(canvas, e) {
   const rect = canvas.getBoundingClientRect();
