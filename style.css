@@ -179,14 +179,49 @@ canvas.preview { max-width: 100%; max-height: 520px; background: #fff; box-shado
 details.box-details { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.84rem; }
 details.box-details summary { cursor: pointer; font-weight: 700; color: var(--primary); }
 
-.modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100; overflow-y: auto; }
 .modal-backdrop.show { display: flex; }
-.modal-card { background: #fff; border-radius: 14px; max-width: 480px; width: 100%; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
+.modal-card { background: #fff; border-radius: 14px; max-width: 480px; width: 100%; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); max-height: 92vh; overflow-y: auto; }
+.modal-card.modal-wide { max-width: 780px; }
 .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+
+.print-modal-grid { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+@media (max-width: 720px) { .print-modal-grid { grid-template-columns: 1fr; } }
+.print-preview-stage {
+  background: #e2e8f0; border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px;
+}
+#pmPreviewCanvas {
+  max-width: 100%; max-height: 380px; background: #fff;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18); border-radius: 2px;
+}
 
 #printOnlyContainer { display: none; }
 @media print {
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    height: auto !important;
+  }
   body > *:not(#printOnlyContainer) { display: none !important; }
-  #printOnlyContainer { display: flex !important; align-items: center; justify-content: center; width: 100vw; height: 100vh; }
-  #printOnlyImg { width: 100%; height: 100%; object-fit: contain; }
+  #printOnlyContainer {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    text-align: center !important;
+  }
+  #printOnlyImg {
+    display: block !important;
+    margin: 0 auto !important;
+    max-width: 100% !important;
+    max-height: 99vh !important;
+    width: auto !important;
+    height: auto !important;
+    object-fit: contain !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
 }
