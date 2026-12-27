@@ -8,13 +8,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Siha Pro" />
   <title>Siha Print Pro</title>
-  <link rel="manifest" href="./manifest.json?v=7" />
+  <link rel="manifest" href="./manifest.json?v=8" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=7" />
+  <link rel="stylesheet" href="./style.css?v=8" />
   <style>
     .upload-box { position: relative; display: block; overflow: hidden; }
     .upload-box input[type="file"] { display: block !important; position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; z-index: 2; }
@@ -28,11 +28,11 @@
   <script async src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script async src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script defer src="./js/app.js?v=7"></script>
-  <script defer src="./js/scanner.js?v=7"></script>
-  <script defer src="./js/id-photo.js?v=7"></script>
-  <script defer src="./js/print-sheet.js?v=7"></script>
-  <script defer src="./js/extra-tools.js?v=7"></script>
+  <script defer src="./js/app.js?v=8"></script>
+  <script defer src="./js/scanner.js?v=8"></script>
+  <script defer src="./js/id-photo.js?v=8"></script>
+  <script defer src="./js/print-sheet.js?v=8"></script>
+  <script defer src="./js/extra-tools.js?v=8"></script>
 </head>
 <body>
   <header class="topbar">
@@ -83,7 +83,7 @@
           <hr class="divider" />
           <button class="btn btn-accent" id="btnAddScanPage" disabled>➕ រក្សាទុកទំព័រ (Multi-Page)</button>
           <div class="btn-grid"><button class="btn" id="btnDownloadScanPng" disabled>⬇️ PNG</button><button class="btn" id="btnDownloadScanPdf" disabled>📑 A4 PDF</button></div>
-          <button class="btn" id="btnPrintScan" disabled>🖨️ ព្រីនឯកសារ (A4)</button>
+          <button class="btn" id="btnPrintScan" disabled>🖨️ ព្រីនឯកសារ (រើសក្រដាស)</button>
           <div class="btn-grid"><button class="btn btn-sm" id="btnSendScanToPrint" disabled>➡️ ព្រីន 15×10cm</button><button class="btn btn-sm" id="btnSendScanToOcr" disabled>🔤 អានអក្សរ OCR</button></div>
         </aside>
         <div style="display:flex;flex-direction:column;gap:14px;">
@@ -154,7 +154,7 @@
           <div class="btn-grid"><button class="btn btn-primary" id="btnFillAllSlots">🪄 ដាក់គ្រប់ប្រអប់</button><button class="btn btn-danger" id="btnClearSlots">🗑️ សម្អាតផ្ទាំង</button></div>
           <hr class="divider" />
           <div class="btn-grid"><button class="btn btn-accent" id="btnDownloadSheetJpg">⬇️ JPG (300 DPI)</button><button class="btn btn-accent" id="btnDownloadSheetPdf">📑 PDF (15×10)</button></div>
-          <button class="btn btn-primary" id="btnPrintSheet">🖨️ ព្រីនផ្ទាល់ (15×10 cm)</button>
+          <button class="btn btn-primary" id="btnPrintSheet">🖨️ ព្រីន (រើសក្រដាស &amp; ទំហំ)</button>
         </aside>
         <div class="canvas-box stage-tall"><h4>ផ្ទាំងក្រដាស 15cm × 10cm (គុណភាពព្រីន 300 DPI)</h4><canvas id="printSheetCanvas" class="preview pointer"></canvas><div id="printSheetMeta" class="meta-info"></div></div>
       </div>
@@ -206,42 +206,4 @@
           <div class="section-title">១. ផ្គុំឯកសារ PDF និងរូបភាព</div>
           <label for="pdfMergeInput" class="upload-box"><input type="file" id="pdfMergeInput" accept=".pdf,image/*" multiple /><strong>+ បន្ថែម PDF ឬរូបភាព</strong></label>
           <div class="pdf-list" id="pdfMergeList"><div class="sub-text center-pad">មិនទាន់មានឯកសារទេ</div></div>
-          <button class="btn btn-primary" id="btnMergePdf" disabled>📑 ផ្គុំ និងទាញយក PDF</button>
-        </div>
-        <div class="controls-card">
-          <div class="section-title">២. បំបែក ឬដកស្រង់ទំព័រពី PDF</div>
-          <label for="pdfSplitInput" class="upload-box"><input type="file" id="pdfSplitInput" accept=".pdf" /><strong>+ បញ្ចូល PDF ដើម្បីបំបែក</strong></label>
-          <div id="pdfSplitInfo" class="hint">សូមបញ្ចូលឯកសារ PDF។</div>
-          <div class="field"><label>ទំព័រត្រូវដកស្រង់ (ឧ. 1-3, 5)</label><input type="text" id="pdfSplitRange" placeholder="1-3, 5" /></div>
-          <div class="btn-grid"><button class="btn btn-accent" id="btnSplitSinglePdf" disabled>📄 ដកស្រង់ជា PDF ១</button><button class="btn btn-primary" id="btnSplitSeparatePdfs" disabled>✂️ បំបែកដាច់ៗ</button></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div class="modal-backdrop" id="installModal">
-    <div class="modal-card">
-      <div class="modal-header"><h3 style="margin:0;color:var(--primary);">📲 ដំឡើង Siha Print Pro ជា App</h3><button class="btn btn-sm" id="btnCloseInstallModal">✕</button></div>
-      <div id="installModalBody" style="font-size:0.9rem;line-height:1.6;"></div>
-    </div>
-  </div>
-  <div id="printOnlyContainer"><img id="printOnlyImg" alt="Print Output" /></div>
-  <style id="dynamicPrintStyle"></style>
-
-  <script>
-    window.addEventListener('error', (ev) => {
-      const el = document.getElementById('scanStatusMsg');
-      if (el) { el.style.color = '#dc2626'; el.textContent = '❌ Error: ' + ev.message; }
-    });
-    document.addEventListener('DOMContentLoaded', () => {
-      setTimeout(() => {
-        const el = document.getElementById('scanStatusMsg');
-        if (el && !window.scannerLoadedFlag) {
-          el.style.color = '#dc2626';
-          el.textContent = '❌ ឯកសារ js/scanner.js មិនទាន់ផ្ទុកទេ! សូមពិនិត្យ Folder js/ លើ GitHub។';
-        }
-      }, 600);
-    });
-  </script>
-</body>
-</html>
+          <button class="btn btn-primary" id="btnMergePdf" disabled>
